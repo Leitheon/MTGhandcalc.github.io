@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Opening Hand Odds Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#0E1712;
+    --surface:#162019;
+    --surface-2:#1E2A21;
+    --border:#2B3B30;
+    --text:#EBEFE7;
+    --text-muted:#8CA192;
+    --gold:#C9A227;
+    --ice:#6FB3C9;
+    --danger:#C0574A;
+    --radius:10px;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .wrap{
+    max-width:460px;
+    margin:0 auto;
+    padding:22px 16px 40px;
+  }
+
+  /* Header */
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin:0 0 6px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-optical-sizing:auto;
+    font-weight:600;
+    font-size:28px;
+    line-height:1.15;
+    margin:0 0 8px;
+    letter-spacing:-0.01em;
+  }
+  .subtitle{
+    font-size:13.5px;
+    color:var(--text-muted);
+    line-height:1.5;
+    margin:0 0 22px;
+  }
+
+  /* Panels */
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .panel-title{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin:0 0 12px;
+  }
+
+  /* Composition bar */
+  .bar-track{
+    display:flex;
+    width:100%;
+    height:26px;
+    border-radius:7px;
+    overflow:hidden;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+  }
+  .bar-seg{
+    height:100%;
+    transition:flex-basis 0.25s ease;
+    min-width:0;
+  }
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px 16px;
+    margin-top:12px;
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12.5px;
+    color:var(--text-muted);
+  }
+  .dot{
+    width:9px; height:9px;
+    border-radius:2px;
+    flex-shrink:0;
+  }
+  .legend-item .count{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--text);
+  }
+  .deck-total{
+    margin-top:12px;
+    padding-top:12px;
+    border-top:1px solid var(--border);
+    font-size:13px;
+    color:var(--text-muted);
+  }
+  .deck-total .num{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--text);
+    font-weight:600;
+    font-size:15px;
+  }
+
+  /* Category rows */
+  .cat-row{
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 10px 12px;
+    margin-bottom:10px;
+    background:var(--surface-2);
+  }
+  .cat-row-top{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .cat-row input[type="text"]{
+    flex:1;
+    background:transparent;
+    border:none;
+    border-bottom:1px solid var(--border);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:14.5px;
+    font-weight:500;
+    padding:4px 2px;
+    min-width:0;
+  }
+  .cat-row input[type="text"]:focus{
+    outline:none;
+    border-bottom-color:var(--ice);
+  }
+  .del-btn{
+    background:none;
+    border:none;
+    color:var(--text-muted);
+    cursor:pointer;
+    padding:4px;
+    display:flex;
+    align-items:center;
+    border-radius:6px;
+    flex-shrink:0;
+  }
+  .del-btn:hover{ color:var(--danger); background:rgba(192,87,74,0.1); }
+
+  .cat-row-fields{
+    display:flex;
+    gap:10px;
+  }
+  .field{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .field label{
+    font-size:10.5px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .field input[type="number"]{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:6px;
+    color:var(--text);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:15px;
+    padding:7px 8px;
+    width:100%;
+  }
+  .field input[type="number"]:focus{
+    outline:none;
+    border-color:var(--ice);
+  }
+  .field.error input{
+    border-color:var(--danger);
+  }
+  .field-error-msg{
+    font-size:11px;
+    color:var(--danger);
+    margin-top:2px;
+  }
+
+  .add-btn{
+    width:100%;
+    background:transparent;
+    border:1px dashed var(--border);
+    border-radius:8px;
+    color:var(--text-muted);
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    font-weight:500;
+    padding:10px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+  }
+  .add-btn:hover{ color:var(--text); border-color:var(--text-muted); }
+
+  /* Hand size */
+  .chip-row{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+  }
+  .chip{
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text-muted);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    padding:7px 12px;
+    border-radius:20px;
+    cursor:pointer;
+  }
+  .chip.active{
+    background:var(--gold);
+    border-color:var(--gold);
+    color:#1a1608;
+    font-weight:600;
+  }
+  .stepper{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .stepper button{
+    width:34px; height:34px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:var(--surface-2);
+    color:var(--text);
+    font-size:17px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .stepper input{
+    width:60px;
+    text-align:center;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--text);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:16px;
+    padding:7px 0;
+  }
+  .stepper-label{
+    font-size:13px;
+    color:var(--text-muted);
+  }
+
+  /* Result */
+  .result-panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:22px 16px;
+    text-align:center;
+  }
+  .result-pct{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:46px;
+    color:var(--ice);
+    line-height:1;
+    letter-spacing:-0.01em;
+  }
+  .result-odds{
+    font-size:13.5px;
+    color:var(--text-muted);
+    margin-top:8px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .result-desc{
+    font-size:13px;
+    color:var(--text-muted);
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px solid var(--border);
+    line-height:1.5;
+  }
+  .result-desc b{ color:var(--text); font-weight:600; }
+  .result-warning{
+    color:var(--danger);
+    font-size:13.5px;
+    line-height:1.5;
+  }
+
+  .tip{
+    font-size:12px;
+    color:var(--text-muted);
+    line-height:1.6;
+    margin-top:18px;
+    text-align:center;
+  }
+
+  .reset-link{
+    background:none;
+    border:none;
+    color:var(--text-muted);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-decoration:underline;
+    cursor:pointer;
+    padding:0;
+    display:block;
+    margin:14px auto 0;
+  }
+  .reset-link:hover{ color:var(--ice); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="eyebrow">Deckbuilding Math</p>
+    <h1>Opening Hand Odds</h1>
+    <p class="subtitle">Split your deck into categories, set a minimum you want to see in your opening hand, and watch the odds update.</p>
+
+    <div class="panel">
+      <p class="panel-title">Deck composition</p>
+      <div class="bar-track" id="barTrack"></div>
+      <div class="legend" id="legend"></div>
+      <div class="deck-total">Total deck size: <span class="num" id="deckTotal">—</span> cards</div>
+    </div>
+
+    <div class="panel">
+      <p class="panel-title">Categories</p>
+      <div id="catList"></div>
+      <button class="add-btn" id="addCatBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Add category
+      </button>
+    </div>
+
+    <div class="panel">
+      <p class="panel-title">Cards seen</p>
+      <div class="chip-row" id="chipRow"></div>
+      <div class="stepper">
+        <button id="handMinus">−</button>
+        <input type="number" id="handInput" value="7" min="1" max="40" />
+        <button id="handPlus">+</button>
+        <span class="stepper-label">cards in hand</span>
+      </div>
+    </div>
+
+    <div class="result-panel" id="resultPanel"></div>
+
+    <button class="reset-link" id="resetBtn">reset to example deck</button>
+
+    <p class="tip">Tip: make categories that add up to your whole deck — use a catch-all "Synergy" or "Other" row for anything you're not specifically tracking, so the total above matches your real decklist.</p>
+  </div>
+
+<script>
+(function(){
+  const PALETTE = ['#C9A227', '#6FB3C9', '#C97D6F', '#8FB37A', '#9B84C9', '#7C8DA6'];
+
+  let categories = [
+    { id: 1, name: 'Lands', count: 40, min: 3 },
+    { id: 2, name: 'Card Draw', count: 10, min: 1 },
+    { id: 3, name: 'Ramp', count: 10, min: 1 },
+    { id: 4, name: 'Synergy / Other', count: 39, min: 0 },
+  ];
+  let nextId = 5;
+  let handSize = 7;
+  const HAND_CHIPS = [6, 7, 8, 9, 10];
+
+  // ---------- Math ----------
+  function nCr(nNum, rNum) {
+    if (rNum < 0 || nNum < 0 || rNum > nNum) return 0n;
+    let n = BigInt(nNum), r = BigInt(rNum);
+    if (r > n - r) r = n - r;
+    let result = 1n;
+    for (let i = 0n; i < r; i++) {
+      result = (result * (n - i)) / (i + 1n);
+    }
+    return result;
+  }
+
+  function favorableCount(cats, hand) {
+    const memo = new Map();
+    function rec(idx, remaining) {
+      if (remaining < 0) return 0n;
+      if (idx === cats.length - 1) {
+        const cat = cats[idx];
+        if (remaining < cat.min || remaining > cat.count) return 0n;
+        return nCr(cat.count, remaining);
+      }
+      const key = idx + '-' + remaining;
+      if (memo.has(key)) return memo.get(key);
+      const cat = cats[idx];
+      let total = 0n;
+      const maxD = Math.min(cat.count, remaining);
+      for (let d = cat.min; d <= maxD; d++) {
+        const sub = rec(idx + 1, remaining - d);
+        if (sub > 0n) total += nCr(cat.count, d) * sub;
+      }
+      memo.set(key, total);
+      return total;
+    }
+    return rec(0, hand);
+  }
+
+  // ---------- Rendering ----------
+  function deckTotal() {
+    return categories.reduce((s, c) => s + (Number(c.count) || 0), 0);
+  }
+
+  function render() {
+    renderBar();
+    renderCategories();
+    renderChips();
+    document.getElementById('handInput').value = handSize;
+    renderResult();
+  }
+
+  function renderBar() {
+    const total = deckTotal();
+    const track = document.getElementById('barTrack');
+    const legend = document.getElementById('legend');
+    track.innerHTML = '';
+    legend.innerHTML = '';
+    categories.forEach((c, i) => {
+      const color = PALETTE[i % PALETTE.length];
+      const seg = document.createElement('div');
+      seg.className = 'bar-seg';
+      const pct = total > 0 ? (Number(c.count) / total) * 100 : 0;
+      seg.style.flex = '0 0 ' + pct + '%';
+      seg.style.background = color;
+      track.appendChild(seg);
+
+      const item = document.createElement('div');
+      item.className = 'legend-item';
+      item.innerHTML = '<span class="dot" style="background:' + color + '"></span>' +
+        (c.name || 'Unnamed') + ' <span class="count">' + (Number(c.count) || 0) + '</span>';
+      legend.appendChild(item);
+    });
+    document.getElementById('deckTotal').textContent = total;
+  }
+
+  function renderCategories() {
+    const list = document.getElementById('catList');
+    list.innerHTML = '';
+    categories.forEach((c, i) => {
+      const color = PALETTE[i % PALETTE.length];
+      const row = document.createElement('div');
+      row.className = 'cat-row';
+      const minError = Number(c.min) > Number(c.count);
+
+      row.innerHTML = `
+        <div class="cat-row-top">
+          <span class="dot" style="background:${color}"></span>
+          <input type="text" value="${escapeHtml(c.name)}" data-id="${c.id}" data-field="name" />
+          <button class="del-btn" data-id="${c.id}" data-action="delete" ${categories.length <= 1 ? 'disabled style="opacity:0.3"' : ''}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+          </button>
+        </div>
+        <div class="cat-row-fields">
+          <div class="field">
+            <label>In deck</label>
+            <input type="number" min="0" max="999" value="${c.count}" data-id="${c.id}" data-field="count" />
+          </div>
+          <div class="field ${minError ? 'error' : ''}">
+            <label>Min in hand</label>
+            <input type="number" min="0" max="99" value="${c.min}" data-id="${c.id}" data-field="min" />
+            ${minError ? '<div class="field-error-msg">Can\'t exceed count</div>' : ''}
+          </div>
+        </div>
+      `;
+      list.appendChild(row);
+    });
+
+    // attach listeners
+    list.querySelectorAll('input[data-field]').forEach(inp => {
+      inp.addEventListener('input', onCatFieldChange);
+    });
+    list.querySelectorAll('button[data-action="delete"]').forEach(btn => {
+      btn.addEventListener('click', onDeleteCategory);
+    });
+  }
+
+  function renderChips() {
+    const row = document.getElementById('chipRow');
+    row.innerHTML = '';
+    HAND_CHIPS.forEach(n => {
+      const chip = document.createElement('button');
+      chip.className = 'chip' + (n === handSize ? ' active' : '');
+      chip.textContent = n;
+      chip.addEventListener('click', () => { handSize = n; render(); });
+      row.appendChild(chip);
+    });
+  }
+
+  function renderResult() {
+    const panel = document.getElementById('resultPanel');
+    const total = deckTotal();
+    const anyMinError = categories.some(c => Number(c.min) > Number(c.count));
+
+    if (total <= 0) {
+      panel.innerHTML = '<div class="result-warning">Add at least one category with cards in it to see the odds.</div>';
+      return;
+    }
+    if (anyMinError) {
+      panel.innerHTML = '<div class="result-warning">Fix the highlighted category above — a minimum can\'t be higher than the count in deck.</div>';
+      return;
+    }
+    if (handSize > total) {
+      panel.innerHTML = '<div class="result-warning">Cards seen (' + handSize + ') can\'t exceed your total deck size (' + total + ').</div>';
+      return;
+    }
+    const activeMins = categories.filter(c => Number(c.min) > 0);
+    if (activeMins.length === 0) {
+      panel.innerHTML = '<div class="result-warning">Set a minimum on at least one category — e.g. "at least 3 Lands" — to calculate odds.</div>';
+      return;
+    }
+
+    const cats = categories.map(c => ({ count: Number(c.count), min: Number(c.min) }));
+    const favorable = favorableCount(cats, handSize);
+    const totalHands = nCr(total, handSize);
+    const prob = totalHands > 0n ? Number(favorable) / Number(totalHands) : 0;
+    const pctStr = (prob * 100).toFixed(prob * 100 < 1 ? 3 : 2) + '%';
+
+    let oddsStr;
+    if (prob > 0) {
+      const oneIn = 1 / prob;
+      oddsStr = '≈ 1 in ' + (oneIn < 10 ? oneIn.toFixed(1) : Math.round(oneIn)) + ' hands';
+    } else {
+      oddsStr = 'effectively never with these numbers';
+    }
+
+    const reqParts = activeMins.map(c => 'at least <b>' + c.min + ' ' + escapeHtml(c.name) + '</b>');
+    let reqStr;
+    if (reqParts.length === 1) reqStr = reqParts[0];
+    else reqStr = reqParts.slice(0, -1).join(', ') + ', and ' + reqParts[reqParts.length - 1];
+
+    panel.innerHTML =
+      '<div class="result-pct">' + pctStr + '</div>' +
+      '<div class="result-odds">' + oddsStr + '</div>' +
+      '<div class="result-desc">Chance of drawing ' + reqStr + ' in a <b>' + handSize + '-card</b> hand from a <b>' + total + '-card</b> deck.</div>';
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({
+      '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+    }[m]));
+  }
+
+  // ---------- Event handlers ----------
+  function onCatFieldChange(e) {
+    const id = Number(e.target.dataset.id);
+    const field = e.target.dataset.field;
+    const cat = categories.find(c => c.id === id);
+    if (!cat) return;
+    if (field === 'name') {
+      cat.name = e.target.value;
+      // light-touch: just update legend/result text without full re-render (keeps focus)
+      renderBar();
+      renderResult();
+    } else {
+      let v = e.target.value === '' ? 0 : Number(e.target.value);
+      if (isNaN(v) || v < 0) v = 0;
+      cat[field] = v;
+      render();
+      // restore focus to the field being edited
+      const el = document.querySelector('input[data-id="' + id + '"][data-field="' + field + '"]');
+      if (el) { el.focus(); }
+    }
+  }
+
+  function onDeleteCategory(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    if (categories.length <= 1) return;
+    categories = categories.filter(c => c.id !== id);
+    render();
+  }
+
+  document.getElementById('addCatBtn').addEventListener('click', () => {
+    categories.push({ id: nextId++, name: 'New Category', count: 0, min: 0 });
+    render();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    categories = [
+      { id: 1, name: 'Lands', count: 40, min: 3 },
+      { id: 2, name: 'Card Draw', count: 10, min: 1 },
+      { id: 3, name: 'Ramp', count: 10, min: 1 },
+      { id: 4, name: 'Synergy / Other', count: 39, min: 0 },
+    ];
+    nextId = 5;
+    handSize = 7;
+    render();
+  });
+
+  document.getElementById('handInput').addEventListener('input', (e) => {
+    let v = Number(e.target.value);
+    if (isNaN(v) || v < 1) v = 1;
+    handSize = Math.floor(v);
+    renderChips();
+    renderResult();
+  });
+  document.getElementById('handMinus').addEventListener('click', () => {
+    handSize = Math.max(1, handSize - 1);
+    render();
+  });
+  document.getElementById('handPlus').addEventListener('click', () => {
+    handSize = handSize + 1;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
